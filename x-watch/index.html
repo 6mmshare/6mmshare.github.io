@@ -69,6 +69,7 @@ async function load(){
      const c=data.checks?.[name]
      if(c?.failed) warnings.push('@'+name+' 上次检查未完成')
      else if(c?.success && Date.now()-Date.parse(c.success)>45*60000) warnings.push('@'+name+' 超过 45 分钟未检查')
+     else if(c?.fallback) warnings.push('@'+name+' 使用备用页面，可能遗漏推文')
      return '@'+name+' 最近成功检查 '+(c?.success?date(c.success):'暂无记录')
    }).join('　·　')
    el('notice').textContent=warnings.join('，')

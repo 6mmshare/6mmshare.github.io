@@ -11,10 +11,15 @@ async function get(url,accept){
 }
 async function collect(map,author,uid,suffix){
   const before=map.size
-  const html=await (await get('https://nitter.tiekoetter.is/'+author+suffix,'text/html')).text()
   const ids=new Set()
-  for(const [,name,id] of html.matchAll(/href="\/(\w+)\/status\/(\d{17,20})(?:#m)?"/gi)){
-    if(name.toLowerCase()===author.toLowerCase()) ids.add(id)
+  let fallback=false
+  for(const path of [suffix,suffix?'':'/with_replies']){
+    const html=await (await get('https://nitter.tiekoetter.is/'+author+path,'text/html')).text()
+    for(const [,name,id] of html.matchAll(/href="\/(\w+)\/status\/(\d{17,20})(?:#m)?"/gi)){
+      if(name.toLowerCase()===author.toLowerCase()) ids.add(id)
+    }
+    if(ids.size) break
+    fallback=true
   }
   if(!ids.size) throw Error('No posts found in public profile')
   let requests=0
@@ -33,6 +38,7 @@ async function collect(map,author,uid,suffix){
   }finally{
     console.log(author,'Listed',ids.size,'Added',map.size-before)
   }
+  return fallback
 }
 async function run(){
   const db=JSON.parse(fs.readFileSync(file,'utf8'))
@@ -41,8 +47,8 @@ async function run(){
   for(const account of [['BTCKiK','1362005877058793474',''],['jackli727','1252922745450401793','/with_replies']]){
     const author=account[0]
     try{
-      await collect(map,...account)
-      checks[author]={success:new Date(),failed:false}
+      const fallback=await collect(map,...account)
+      checks[author]={success:new Date(),failed:false,fallback}
     }catch(e){
       checks[author]={success:checks[author]?.success||null,failed:true}
       console.error(author,e.message)
