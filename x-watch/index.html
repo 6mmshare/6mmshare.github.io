@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>推文观察室 · jackli727</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f9;color:#18213a;margin:0;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(900px,92%);margin:auto}header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:26px 0;font-size:18px}i{background:#574aea;color:white;padding:5px 10px;border-radius:10px;margin-right:10px}
+section{background:radial-gradient(circle at 83% 155%,#6358db,transparent 49%),#171d39;color:white;border-radius:22px;padding:32px}
+h1{margin:6px 0;font-size:32px}small,footer{font-size:13px;color:#69728a}section small{color:#c5c9ea}
+button,input,select{font:inherit;border:1px solid #dfe2ee;border-radius:10px;background:white;padding:9px 15px;color:inherit}
+button,select{cursor:pointer}button{color:#4536cb;font-weight:bold}button:disabled{opacity:.6;cursor:default}
+nav{margin:24px 0 16px}input{flex:1;min-width:150px}article,details{background:white;padding:22px;border:1px solid #e4e6ee;border-radius:16px;margin:12px 0}
+summary{cursor:pointer;font-weight:600}a{color:#5046cd;text-decoration:none}a:hover{text-decoration:underline}
+p{white-space:pre-wrap;overflow-wrap:anywhere}article b{color:#5148bc;background:#eeedff;padding:4px 9px;border-radius:6px;margin-right:12px}
+#notice{color:#a44124}code{overflow-wrap:anywhere}footer{margin-top:14px}
+</style>
+<main>
+<header><strong><i>◉</i>推文观察室</strong><a href="https://x.com/jackli727" target="_blank" rel="noopener">X 主页 ↗</a></header>
+<section><div><small id="state">正在连接</small><h1>@jackli727</h1><small id="last"></small></div><button disabled id="refresh">刷新列表</button></section>
+<div id="notice" role="status"></div>
+
+<nav><strong id="count"></strong><input id="query" type="search" placeholder="搜索推文内容" aria-label="搜索推文"><select id="kind" aria-label="类型"><option>全部类型</option><option>原创</option><option>回复</option><option>引用</option><option>转发</option></select></nav>
+<div id="feed"></div>
+<article><small>已收藏的原帖链接 · 未计入归档</small><footer>@jackli727 / 2133756136365105272<a href="https://x.com/jackli727/status/2133756136365105272" target="_blank" rel="noopener">查看原帖 ↗</a></footer></article>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const date=t=>new Date(t).toLocaleString('zh-CN',{hour12:false})
+let data={posts:[]},timer,first=true,limit=50
+function render(){
+ const rows=data.posts.filter(p=>(!el('kind').selectedIndex||p.type===el('kind').value)&&p.text.toLowerCase().includes(el('query').value.trim().toLowerCase()))
+ el('count').textContent='推文 '+rows.length+' / '+data.posts.length
+ const feed=el('feed')
+ feed.replaceChildren()
+ if(!rows.length) feed.textContent=data.posts.length?'没有匹配的推文':'暂无归档推文'
+ for(const p of rows.slice(0,limit)){
+   const card=document.createElement('article')
+   card.innerHTML='<b></b><small></small><p></p><footer><button>复制正文</button><a target="_blank" rel="noopener">原帖 ↗</a></footer>'
+   card.children[0].textContent=p.type
+   card.children[1].textContent=date(p.date)
+   card.children[2].textContent=p.text
+   card.querySelector('a').href='https://x.com/jackli727/status/'+p.id
+   card.querySelector('button').onclick=async function(){
+     try{await navigator.clipboard.writeText(p.text);this.textContent='已复制'}catch{this.textContent='请手动选择正文'}
+   }
+   feed.append(card)
+ }
+ if(rows.length>limit){
+   const more=document.createElement('button')
+   more.textContent='加载更多'
+   more.onclick=()=>{limit+=50;render()}
+   feed.append(more)
+ }
+}
+async function load(){
+ clearTimeout(timer)
+ el('refresh').disabled=true
+ try{
+   const r=await fetch('https://raw.githubusercontent.com/6mmshare/6mmshare.github.io/main/x-watch/posts.json',{cache:'no-store'})
+   if(!r.ok) throw Error()
+   data=await r.json()
+   el('state').textContent=data.time?'云端归档 · 计划约每 30 分钟检查':'等待首次同步'
+   el('last').textContent=data.time?'归档更新 '+date(data.time):'暂无云端数据'
+   el('notice').textContent=''
+   render()
+ }catch{el('notice').textContent='云端归档读取失败，请稍后刷新。'}
+ el('refresh').disabled=false
+ timer=setTimeout(load,300000)
+}
+el('refresh').onclick=load
+el('query').oninput=el('kind').onchange=()=>{limit=50;render()}
+load()
+</script></html>
+
