@@ -18,6 +18,7 @@ p{white-space:pre-wrap;overflow-wrap:anywhere}article b{color:#5148bc;background
 <main>
 <header><strong><i>◉</i>推文观察室</strong><div><a href="https://x.com/BTCKiK" target="_blank" rel="noopener">@BTCKiK ↗</a>　<a href="https://x.com/jackli727" target="_blank" rel="noopener">@jackli727 ↗</a></div></header>
 <section><div><small id="state">正在连接</small><h1 id="title">全部动态</h1><small id="last"></small></div><button disabled id="refresh">刷新列表</button></section>
+<div id="checks"></div>
 <div id="notice" role="status"></div>
 
 <nav><strong id="count"></strong><select id="author" aria-label="博主"><option value="">全部博主</option><option value="BTCKiK">@BTCKiK</option><option value="jackli727">@jackli727</option></select><input id="query" type="search" placeholder="搜索推文内容" aria-label="搜索推文"><select id="kind" aria-label="类型"><option>全部类型</option><option>原创</option><option>回复</option><option>引用</option><option>转发</option></select></nav>
@@ -63,7 +64,14 @@ async function load(){
    data=await r.json()
    el('state').textContent=data.time?'公开来源 · 约每 30 分钟检查 · 主要收录带图推文，可能遗漏':'等待首次同步'
    el('last').textContent=data.time?'归档更新 '+date(data.time):'暂无云端数据'
-   el('notice').textContent=''
+   const warnings=[]
+   el('checks').textContent=['BTCKiK','jackli727'].map(name=>{
+     const c=data.checks?.[name]
+     if(c?.failed) warnings.push('@'+name+' 上次检查未完成')
+     else if(c?.success && Date.now()-Date.parse(c.success)>45*60000) warnings.push('@'+name+' 超过 45 分钟未检查')
+     return '@'+name+' 最近成功检查 '+(c?.success?date(c.success):'暂无记录')
+   }).join('　·　')
+   el('notice').textContent=warnings.join('，')
    render()
  }catch{el('notice').textContent='云端归档读取失败，请稍后刷新。'}
  el('refresh').disabled=false

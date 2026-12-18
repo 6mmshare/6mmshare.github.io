@@ -5,23 +5,55 @@ on:
     - cron: '13,43 * * * *'
 permissions:
   contents: write
-concurrency: x-watch
 jobs:
   sync:
+    concurrency: x-watch
+    outputs:
+      delay: ${{ steps.check.outputs.delay }}
+      started: ${{ steps.check.outputs.started }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v5
-      - name: Spread scheduled requests
-        if: github.event_name == 'schedule'
-        run: sleep "$(( RANDOM % 301 ))"
+        with:
+          ref: main
+      - id: check
+        run: |
+          last=$(node -p "Math.floor(Date.parse(require('./x-watch/posts.json').checkedAt || '1970-01-01')/1000)")
+          now=$(date +%s)
+          if (( now - last < 1500 )); then
+            echo "Already checked in the last 25 minutes"
+            exit 0
+          fi
+          echo "started=$now" >> "$GITHUB_OUTPUT"
+          echo "delay=$((27 + RANDOM % 2 * 3))" >> "$GITHUB_OUTPUT"
       - name: Fetch posts
+        if: steps.check.outputs.delay
         run: node .github/public-watch.cjs
       - name: Save changes
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.check.outputs.delay }}
         run: |
           git add x-watch/posts.json
           git diff --cached --quiet && exit 0
           git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Update X Watch posts"
           git push origin HEAD:main
+  next:
+    needs: sync
+    if: ${{ !cancelled() && needs.sync.outputs.delay }}
+    environment: x-watch-delay-${{ needs.sync.outputs.delay }}
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Start next check after the environment timer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STARTED: ${{ needs.sync.outputs.started }}
+        run: |
+          if (( $(date +%s) - STARTED < 1500 )); then
+            echo "::error::Delay timer missing"
+            exit 1
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/x-watch.yml/dispatches" -f ref=main

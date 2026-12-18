@@ -21,7 +21,7 @@ async function collect(map,author,uid,suffix){
   try{
     for(const id of ids){
       if(map.has(id)) continue
-      if(requests>=30) break
+      if(requests>=30) throw Error('More posts pending')
       if(requests++) await wait(1500)
       const r=await get('https://api.fxtwitter.com/'+author+'/status/'+id,'application/json')
       const {tweet:t}=await r.json()
@@ -36,15 +36,22 @@ async function collect(map,author,uid,suffix){
 }
 async function run(){
   const db=JSON.parse(fs.readFileSync(file,'utf8'))
+  const checks=db.checks||{}
   const map=new Map(db.posts.map(p=>[p.id,{author:'jackli727',...p}]))
   for(const account of [['BTCKiK','1362005877058793474',''],['jackli727','1252922745450401793','/with_replies']]){
-    try{await collect(map,...account)}
-    catch(e){console.error(account[0],e.message);process.exitCode=1}
+    const author=account[0]
+    try{
+      await collect(map,...account)
+      checks[author]={success:new Date(),failed:false}
+    }catch(e){
+      checks[author]={success:checks[author]?.success||null,failed:true}
+      console.error(author,e.message)
+      process.exitCode=1
+    }
   }
-  if(map.size>db.posts.length || db.posts.some(p=>!p.author)){
-      const posts=[...map.values()].sort((a,b)=>Number(BigInt(b.id)-BigInt(a.id)))
-      fs.writeFileSync(file+'.tmp',JSON.stringify({time:new Date(),posts}))
-      fs.renameSync(file+'.tmp',file)
-  }
+  const posts=[...map.values()].sort((a,b)=>Number(BigInt(b.id)-BigInt(a.id)))
+  const time=map.size>db.posts.length?new Date():db.time
+  fs.writeFileSync(file+'.tmp',JSON.stringify({time,checkedAt:new Date(),checks,posts}))
+  fs.renameSync(file+'.tmp',file)
 }
 run().catch(e=>{console.error(e.message);process.exitCode=1})
