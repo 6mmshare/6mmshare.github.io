@@ -13,26 +13,12 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v5
-      - name: Check configuration
-        id: config
-        env:
-          TOKEN: ${{ secrets.X_BEARER_TOKEN }}
-        run: |
-          if [[ -n "$TOKEN" ]]; then
-            echo "ready=yes" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Missing X_BEARER_TOKEN"
-          fi
       - name: Spread scheduled requests
-        if: steps.config.outputs.ready == 'yes' && github.event_name == 'schedule'
+        if: github.event_name == 'schedule'
         run: sleep "$(( RANDOM % 301 ))"
       - name: Fetch posts
-        if: steps.config.outputs.ready == 'yes'
-        env:
-          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
-        run: node .github/x-watch.cjs
+        run: node .github/public-watch.cjs
       - name: Save changes
-        if: steps.config.outputs.ready == 'yes'
         run: |
           git add x-watch/posts.json
           git diff --cached --quiet && exit 0

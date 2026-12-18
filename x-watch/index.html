@@ -60,7 +60,7 @@ async function load(){
    const r=await fetch('https://raw.githubusercontent.com/6mmshare/6mmshare.github.io/main/x-watch/posts.json',{cache:'no-store'})
    if(!r.ok) throw Error()
    data=await r.json()
-   el('state').textContent=data.time?'云端归档 · 计划约每 30 分钟检查':'等待首次同步'
+   el('state').textContent=data.time?'公开来源 · 约每 30 分钟检查 · 主要收录带图推文，可能遗漏':'等待首次同步'
    el('last').textContent=data.time?'归档更新 '+date(data.time):'暂无云端数据'
    el('notice').textContent=''
    render()
