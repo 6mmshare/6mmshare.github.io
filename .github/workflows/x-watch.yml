@@ -19,6 +19,7 @@ jobs:
       - name: Fetch posts
         run: node .github/public-watch.cjs
       - name: Save changes
+        if: ${{ !cancelled() }}
         run: |
           git add x-watch/posts.json
           git diff --cached --quiet && exit 0

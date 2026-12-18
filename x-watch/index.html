@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>推文观察室 · jackli727</title>
+<title>推文观察室 · BTCKiK 与 jackli727</title>
 <style>
 *{box-sizing:border-box}body{background:#f4f5f9;color:#18213a;margin:0;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
 main{width:min(900px,92%);margin:auto}header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -16,20 +16,21 @@ p{white-space:pre-wrap;overflow-wrap:anywhere}article b{color:#5148bc;background
 #notice{color:#a44124}code{overflow-wrap:anywhere}footer{margin-top:14px}
 </style>
 <main>
-<header><strong><i>◉</i>推文观察室</strong><a href="https://x.com/jackli727" target="_blank" rel="noopener">X 主页 ↗</a></header>
-<section><div><small id="state">正在连接</small><h1>@jackli727</h1><small id="last"></small></div><button disabled id="refresh">刷新列表</button></section>
+<header><strong><i>◉</i>推文观察室</strong><div><a href="https://x.com/BTCKiK" target="_blank" rel="noopener">@BTCKiK ↗</a>　<a href="https://x.com/jackli727" target="_blank" rel="noopener">@jackli727 ↗</a></div></header>
+<section><div><small id="state">正在连接</small><h1 id="title">全部动态</h1><small id="last"></small></div><button disabled id="refresh">刷新列表</button></section>
 <div id="notice" role="status"></div>
 
-<nav><strong id="count"></strong><input id="query" type="search" placeholder="搜索推文内容" aria-label="搜索推文"><select id="kind" aria-label="类型"><option>全部类型</option><option>原创</option><option>回复</option><option>引用</option><option>转发</option></select></nav>
+<nav><strong id="count"></strong><select id="author" aria-label="博主"><option value="">全部博主</option><option value="BTCKiK">@BTCKiK</option><option value="jackli727">@jackli727</option></select><input id="query" type="search" placeholder="搜索推文内容" aria-label="搜索推文"><select id="kind" aria-label="类型"><option>全部类型</option><option>原创</option><option>回复</option><option>引用</option><option>转发</option></select></nav>
 <div id="feed"></div>
-<article><small>已收藏的原帖链接 · 未计入归档</small><footer>@jackli727 / 2133756136365105272<a href="https://x.com/jackli727/status/2133756136365105272" target="_blank" rel="noopener">查看原帖 ↗</a></footer></article>
 </main>
 <script>
 const el=id=>document.getElementById(id)
 const date=t=>new Date(t).toLocaleString('zh-CN',{hour12:false})
 let data={posts:[]},timer,first=true,limit=50
 function render(){
- const rows=data.posts.filter(p=>(!el('kind').selectedIndex||p.type===el('kind').value)&&p.text.toLowerCase().includes(el('query').value.trim().toLowerCase()))
+ const author=el('author').value
+ el('title').textContent=author?'@'+author:'全部动态'
+ const rows=data.posts.filter(p=>(!author||p.author===author)&&(!el('kind').selectedIndex||p.type===el('kind').value)&&p.text.toLowerCase().includes(el('query').value.trim().toLowerCase()))
  el('count').textContent='推文 '+rows.length+' / '+data.posts.length
  const feed=el('feed')
  feed.replaceChildren()
@@ -37,10 +38,10 @@ function render(){
  for(const p of rows.slice(0,limit)){
    const card=document.createElement('article')
    card.innerHTML='<b></b><small></small><p></p><footer><button>复制正文</button><a target="_blank" rel="noopener">原帖 ↗</a></footer>'
-   card.children[0].textContent=p.type
+   card.children[0].textContent='@'+p.author+' · '+p.type
    card.children[1].textContent=date(p.date)
    card.children[2].textContent=p.text
-   card.querySelector('a').href='https://x.com/jackli727/status/'+p.id
+   card.querySelector('a').href='https://x.com/'+p.author+'/status/'+p.id
    card.querySelector('button').onclick=async function(){
      try{await navigator.clipboard.writeText(p.text);this.textContent='已复制'}catch{this.textContent='请手动选择正文'}
    }
@@ -57,7 +58,7 @@ async function load(){
  clearTimeout(timer)
  el('refresh').disabled=true
  try{
-   const r=await fetch('https://raw.githubusercontent.com/6mmshare/6mmshare.github.io/main/x-watch/posts.json',{cache:'no-store'})
+   const r=await fetch('https://raw.githubusercontent.com/6mmshare/6mmshare.github.io/main/x-watch/posts.json?v=2',{cache:'no-store'})
    if(!r.ok) throw Error()
    data=await r.json()
    el('state').textContent=data.time?'公开来源 · 约每 30 分钟检查 · 主要收录带图推文，可能遗漏':'等待首次同步'
@@ -69,7 +70,7 @@ async function load(){
  timer=setTimeout(load,300000)
 }
 el('refresh').onclick=load
-el('query').oninput=el('kind').onchange=()=>{limit=50;render()}
+el('query').oninput=el('author').onchange=el('kind').onchange=()=>{limit=50;render()}
 load()
 </script></html>
 
