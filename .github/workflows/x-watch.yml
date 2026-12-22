@@ -1,6 +1,11 @@
 name: X Watch
 on:
   workflow_dispatch:
+    inputs:
+      retry_failed:
+        description: Retry failed sources immediately
+        type: boolean
+        default: false
   schedule:
     - cron: '13,43 * * * *'
 permissions:
@@ -22,7 +27,7 @@ jobs:
         run: |
           last=$(node -p "Math.floor(Date.parse(require('./x-watch/posts.json').checkedAt || '1970-01-01')/1000)")
           now=$(date +%s)
-          if (( now - last < 1500 )); then
+          if (( now - last < 1500 )) && [[ "${{ inputs.retry_failed }}" != "true" ]]; then
             echo "Already checked in the last 25 minutes"
             exit 0
           fi
